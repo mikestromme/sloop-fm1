@@ -359,6 +359,14 @@ static void t_chords(void)
     trk[0].p[P_CHORD] = 1;
     n = chord_notes(&trk[0], kb_map(&trk[0], 9), c); /* D4: ii (dim) */
     check(n == 3u && c[0] == 62 && c[1] == 65 && c[2] == 68, "chord TRIAD on D4 in C minor: D F Ab");
+    trk[0].p[P_SCALE] = 1;                           /* C major */
+    trk[0].p[P_CHORD] = 6;                           /* DOM9: 1 3 b7 9 on every root */
+    n = chord_notes(&trk[0], kb_map(&trk[0], 7), c); /* C4: I */
+    check(n == 4u && c[0] == 60 && c[1] == 64 && c[2] == 70 && c[3] == 74, "chord DOM9 on C4: C E Bb D (C9, not Cmaj7)");
+    n = chord_notes(&trk[0], kb_map(&trk[0], 12), c); /* F4: IV */
+    check(n == 4u && c[0] == 65 && c[1] == 69 && c[2] == 75 && c[3] == 79, "chord DOM9 on F4: F A Eb G (F9)");
+    n = chord_notes(&trk[0], kb_map(&trk[0], 14), c); /* G4: V */
+    check(n == 4u && c[0] == 67 && c[1] == 71 && c[2] == 77 && c[3] == 81, "chord DOM9 on G4: G B F A (G9)");
     check(kb_map(&trk[0], 8) == KB_SILENT, "chord mode: the black keys are silent");
 }
 

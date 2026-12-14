@@ -695,7 +695,7 @@ UI_SMALL static void track_defaults(track_t *t)
     for (i = 0; i < P_E0; i++)
         t->p[i] = TP[i].def;
     if (trk_index(t) == 1u)
-        t->p[P_CHORD] = 2;                   /* jam defaults: track 2 wakes in 7TH chord mode (N_CHORD) */
+        t->p[P_CHORD] = 6;                   /* jam defaults: track 2 wakes in DOM9 chord mode (N_CHORD) */
     track_defaults_steps(t);
 }
 

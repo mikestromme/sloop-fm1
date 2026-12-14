@@ -251,23 +251,29 @@ static uint32_t kb_map(const track_t *t, uint32_t k)
 
 /* chord mode (P_CHORD): the chord of the scale built on note n (in the scale; CHR: minor), into c[];
  * the notes it holds (<= 4, the most a step keeps) */
-static const int8_t CHORD_DEG[6][4] = {
+static const int8_t CHORD_DEG[7][4] = {
     {0, -1, -1, -1},                     /* OFF */
     {0, 2, 4, -1},                       /* TRIAD: 1 3 5 */
     {0, 2, 4, 6},                        /* 7TH: 1 3 5 7 */
     {0, 2, 6, 8},                        /* 9TH: 1 3 7 9 (the lo-fi / R&B voicing) */
     {0, 3, 4, -1},                       /* SUS4: 1 4 5 */
     {0, -1, -1, -1},                     /* POWER: 1 5 8 (semitones, below) */
+    {0, -1, -1, -1},                     /* DOM9: 1 3 b7 9 (semitones, below) */
 };
 static uint32_t chord_notes(const track_t *t, uint32_t n, uint8_t *c)
 {
-    uint32_t type = (uint32_t)clamp(t->p[P_CHORD], 0, 5), mask = t->p[P_SCALE] ? scale_mask(t) : SCALE_MASK[2];
+    uint32_t type = (uint32_t)clamp(t->p[P_CHORD], 0, 6), mask = t->p[P_SCALE] ? scale_mask(t) : SCALE_MASK[2];
     uint32_t k = 0, j;
-    if (type == 5u) {
-        static const uint8_t PW[3] = {0, 7, 12};
-        for (j = 0; j < 3u; j++)
-            if (n + PW[j] < 128u)
-                c[k++] = (uint8_t)(n + PW[j]);
+    if (type == 5u || type == 6u) {
+        /* POWER and DOM9 are semitone voicings on the root, not scale degrees: DOM9 forces the
+         * flat 7th (and 9th, no 5th) on every root, so I, IV and V all come out dominant -- a
+         * 12-bar blues (C9 F9 G9) from one finger, where 7TH mode would give Cmaj7 / Fmaj7. */
+        static const uint8_t PW[3] = {0, 7, 12}, D9[4] = {0, 4, 10, 14};
+        const uint8_t *v = type == 5u ? PW : D9;
+        uint32_t nv = type == 5u ? 3u : 4u;
+        for (j = 0; j < nv; j++)
+            if (n + v[j] < 128u)
+                c[k++] = (uint8_t)(n + v[j]);
         return k;
     }
     for (j = 0; j < 4u && CHORD_DEG[type][j] >= 0; j++) {
@@ -322,8 +328,8 @@ static void sort_notes(uint8_t *c, uint32_t n)
 /* the chord of white key n with the modifiers held, voiced (VLEAD); its notes (<= 4) into c[] */
 static uint32_t chord_play_notes(track_t *t, uint32_t n, uint32_t mods, uint8_t *c)
 {
-    uint32_t k = chord_notes(t, n, c), j, type = (uint32_t)clamp(t->p[P_CHORD], 0, 5), part = trk_index(t);
-    if (type != 5u && k >= 2u && mods) {                /* (POWER: the inversion only) */
+    uint32_t k = chord_notes(t, n, c), j, type = (uint32_t)clamp(t->p[P_CHORD], 0, 6), part = trk_index(t);
+    if (type != 5u && type != 6u && k >= 2u && mods) {                /* (POWER / DOM9: the inversion only) */
         uint32_t third = scale_up(t, n, 2u);
         for (j = 0; j < k; j++) {
             if (c[j] == third && (mods & CM_SUS4))
